@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="wishlist.html" class="icon-btn" title="Wishlist"><span>♥</span></a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Cart Content -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 900px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Your Shopping Cart</h1>
+        <p class="text-sm text-muted">Hold items for reservation before scheduling an in-campus pickup.</p>
+      </div>
+      <button onclick="clearAllCart()" class="btn btn-outline btn-sm">Clear Cart</button>
+    </div>
+
+    <!-- Alert Banner on Campus Thrift Policy -->
+    <div style="background-color: var(--primary-light); border: 1px solid rgba(37, 99, 235, 0.2); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 24px; font-size: 13px; color: var(--primary-dark);">
+      ℹ️ <strong>Campus Thrift Policy:</strong> Reserving an item puts it in <em>Reserved</em> status for you. No credit cards or online payment gateways are used. You inspect the item in person and pay the student seller directly upon handoff.
+    </div>
+
+    <!-- Cart Items Container -->
+    <div id="cart-items-list" class="flex flex-col gap-4" style="margin-bottom: 30px;">
+      <p class="text-muted text-center" style="padding: 30px;">Loading your active cart items from database...</p>
+    </div>
+
+    <!-- Cart Summary & Checkout Box -->
+    <div id="cart-summary-box" class="auth-card" style="max-width: 100%; display: none;">
+      <div class="flex items-center justify-between" style="margin-bottom: 16px;">
+        <span class="font-semibold" style="font-size: 16px;">Total Agreed Reservation Value:</span>
+        <span id="cart-total-price" class="product-price-badge" style="margin: 0; font-size: 24px;">₹0.00</span>
+      </div>
+      <p class="text-xs text-muted" style="margin-bottom: 20px;">
+        By reserving, you agree to coordinate a meeting time at a campus landmark within 48 hours.
+      </p>
+      <button id="checkout-btn" onclick="checkoutReservation()" class="btn btn-primary btn-lg" style="width: 100%;">
+        Confirm Reservation & Proceed to Pickup Scheduling →
+      </button>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentCartItems = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchLiveCart();
+    });
+
+    async function fetchLiveCart() {
+      const container = document.getElementById('cart-items-list');
+      const summaryBox = document.getElementById('cart-summary-box');
+
+      const res = await CartAPI.getCart();
+
+      if (res.ok && res.data.success && res.data.cart_items) {
+        currentCartItems = res.data.cart_items;
+      } else {
+        // Fallback default
+        currentCartItems = [];
+      }
+
+      renderCart(currentCartItems);
+    }
+
+    function renderCart(items) {
+      const container = document.getElementById('cart-items-list');
+      const summaryBox = document.getElementById('cart-summary-box');
+
+      if (!items || items.length === 0) {
+        container.innerHTML = `
+          <div class="auth-card text-center" style="max-width: 100%; padding: 50px 20px;">
+            <h3>Your Cart is Currently Empty</h3>
+            <p class="text-muted" style="margin: 10px 0 20px;">Find pre-owned textbooks, calculators, and lab tools in the catalog.</p>
+            <a href="browse.html" class="btn btn-primary">Browse Campus Catalog</a>
+          </div>
+        `;
+        summaryBox.style.display = 'none';
+        return;
+      }
+
+      summaryBox.style.display = 'block';
+
+      let total = 0;
+      container.innerHTML = items.map(p => {
+        if (p.status === 'available') total += parseFloat(p.price);
+        const imageSrc = p.primary_image_url || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80';
+
+        return `
+          <div class="product-card flex-row" style="flex-direction: row; align-items: center; padding: 16px; gap: 20px;">
+            <img src="${imageSrc}" alt="${p.title}" style="width: 100px; height: 100px; object-fit: cover; border-radius: var(--radius-sm);">
+            <div style="flex: 1;">
+              <span class="badge ${p.status === 'available' ? 'badge-available' : 'badge-sold'}" style="margin-bottom: 6px;">${p.status}</span>
+              <a href="product-detail.html?id=${p.product_id}" class="card-title" style="margin-bottom: 4px;">${p.title}</a>
+              <div class="text-xs text-muted">Seller: ${p.seller_name || 'Student'} (${p.seller_dept || 'Dept'}) • Condition: ${(p.item_condition || '').replace('_', ' ')}</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="card-price" style="margin-bottom: 8px;">${formatCurrency(p.price)}</div>
+              <button onclick="deleteCartItem(${p.product_id})" class="text-xs text-muted" style="background: none; border: none; cursor: pointer; color: var(--danger);">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('cart-total-price').textContent = formatCurrency(total);
+    }
+
+    async function deleteCartItem(productId) {
+      await CartAPI.removeFromCart(productId);
+      showToast('Item removed from cart.', 'info');
+      fetchLiveCart();
+      syncBadges();
+    }
+
+    async function clearAllCart() {
+      await CartAPI.clearCart();
+      showToast('Shopping cart cleared.', 'info');
+      fetchLiveCart();
+      syncBadges();
+    }
+
+    async function checkoutReservation() {
+      const btn = document.getElementById('checkout-btn');
+      btn.disabled = true;
+      btn.textContent = 'Creating reservation in database...';
+
+      let createdCount = 0;
+      for (const item of currentCartItems) {
+        if (item.status === 'available') {
+          const res = await OrderAPI.createOrder(item.product_id, item.price);
+          if (res.ok && res.data.success) createdCount++;
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Confirm Reservation & Proceed to Pickup Scheduling →';
+
+      showToast(`Reservation confirmed for ${createdCount} item(s)! Redirecting to orders...`, 'success');
+      setTimeout(() => window.location.href = 'orders.html', 1200);
+    }
+  </script>
+</body>
+</html>

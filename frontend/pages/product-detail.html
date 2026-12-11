@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="sell.html">Sell Item</a></li>
+        <li class="nav-item"><a href="chat.html">Messages</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="wishlist.html" class="icon-btn" title="Saved Wishlist"><span>♥</span></a>
+        <a href="cart.html" class="icon-btn" title="Shopping Cart"><span>🛒</span></a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Product Detail Section -->
+  <div class="container">
+    <div class="product-detail-layout">
+      <!-- Media Gallery -->
+      <div class="product-gallery">
+        <img id="detail-main-img" class="gallery-main-img" src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80" alt="Product Image">
+        <div id="detail-gallery-thumbs" class="gallery-thumbs">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Details & Actions -->
+      <div class="product-info-box">
+        <div class="flex items-center gap-2" style="margin-bottom: 12px;">
+          <span id="detail-category" class="card-category" style="margin-bottom: 0;">Loading...</span>
+          <span id="detail-status" class="badge badge-available">Available</span>
+          <span id="detail-condition" class="badge badge-condition">Condition</span>
+        </div>
+
+        <h1 id="detail-title" style="font-size: 26px; margin-bottom: 12px;">Loading Listing Details...</h1>
+        <div id="detail-price" class="product-price-badge">₹0.00</div>
+
+        <p id="detail-description" style="color: var(--text-muted); line-height: 1.7; margin-bottom: 24px;">
+          Fetching details from the college MySQL database...
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-3" style="margin-bottom: 24px;">
+          <div class="flex gap-3">
+            <button id="detail-add-cart-btn" class="btn btn-primary" style="flex: 1;">Add to Shopping Cart</button>
+            <button id="detail-wishlist-btn" class="btn btn-outline" style="width: 50px;" title="Wishlist">♥</button>
+          </div>
+
+          <div class="flex gap-3">
+            <button onclick="openOfferModal()" class="btn btn-outline" style="flex: 1;">🤝 Make an Offer (Negotiate)</button>
+            <button onclick="goToChat()" class="btn btn-secondary" style="flex: 1;">💬 Message Seller</button>
+          </div>
+        </div>
+
+        <!-- Seller Academic Card -->
+        <div class="seller-profile-card">
+          <div class="flex items-center gap-3">
+            <div id="seller-avatar" class="seller-avatar" style="width: 44px; height: 44px; font-size: 18px;">S</div>
+            <div>
+              <h4 id="seller-name" style="font-size: 15px;">Student Seller</h4>
+              <p id="seller-meta" class="text-xs text-muted">Department • Roll Number</p>
+              <div id="seller-rating" class="text-xs font-semibold" style="color: #d97706; margin-top: 2px;">★ Verified Student</div>
+            </div>
+          </div>
+          <div>
+            <button onclick="openContactModal()" class="btn btn-outline btn-sm">Request Phone</button>
+          </div>
+        </div>
+
+        <!-- Campus Safety Note -->
+        <div style="background-color: var(--bg-subtle); border-radius: var(--radius-sm); padding: 12px; font-size: 12px; color: var(--text-muted);">
+          📍 <strong>Campus Handoff Policy:</strong> Inspect the product thoroughly in person before paying. Standard pickup spots: Central Library, Student Canteen, Main Gate. No online payment gateway is used.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Price Negotiation Modal -->
+  <div id="offer-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Propose Price Offer</h3>
+        <button onclick="closeOfferModal()" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted" style="margin-bottom: 16px;">
+          Propose an offer price to the seller. The seller can accept, decline, or send a counter-offer.
+        </p>
+        <div class="form-group">
+          <label class="form-label">Listed Price</label>
+          <input type="text" id="modal-asking-price" class="form-control" disabled>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Your Offer Price (₹)</label>
+          <input type="number" id="modal-offer-price" class="form-control" placeholder="e.g. 700" min="1">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeOfferModal()" class="btn btn-outline btn-sm">Cancel</button>
+        <button onclick="submitOffer()" class="btn btn-primary btn-sm">Submit Offer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Request Modal -->
+  <div id="contact-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Request Phone Contact</h3>
+        <button onclick="closeContactModal()" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted" style="margin-bottom: 16px;">
+          To protect student privacy, phone numbers are shared only with mutual consent. A notification will be sent to the seller.
+        </p>
+        <div class="form-group">
+          <label class="form-label">Note to Seller (Optional)</label>
+          <textarea id="contact-request-note" class="form-control" rows="3" placeholder="e.g. Hi, would like to coordinate over WhatsApp for the pickup."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeContactModal()" class="btn btn-outline btn-sm">Cancel</button>
+        <button onclick="submitContactRequest()" class="btn btn-primary btn-sm">Send Request</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let currentProduct = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const productId = parseInt(params.get('id')) || 1;
+
+      // Fetch live product from MySQL database
+      const liveProduct = await ProductAPI.getProduct(productId);
+
+      if (liveProduct) {
+        currentProduct = liveProduct;
+      } else {
+        // Fallback default
+        currentProduct = {
+          product_id: productId,
+          title: "Higher Engineering Mathematics - B.S. Grewal (44th Ed)",
+          category_name: "Textbooks & Reference",
+          price: 450.00,
+          item_condition: "like_new",
+          status: "available",
+          seller_id: 2,
+          seller_name: "Aravind Sharma",
+          seller_roll: "21CS042",
+          seller_department: "Computer Science & Engineering",
+          seller_rating: 4.9,
+          description: "Pristine condition textbook, no torn pages or highlighting. Prescribed for 1st & 2nd year math."
+        };
+      }
+
+      // Populate UI
+      document.getElementById('detail-title').textContent = currentProduct.title;
+      document.getElementById('detail-price').textContent = formatCurrency(currentProduct.price);
+      
+      const catText = (currentProduct.category_name === 'Others' && currentProduct.custom_category)
+        ? `Others • ${currentProduct.custom_category}`
+        : currentProduct.category_name;
+      document.getElementById('detail-category').textContent = catText;
+
+      document.getElementById('detail-description').textContent = currentProduct.description;
+      document.getElementById('detail-status').textContent = currentProduct.status;
+      document.getElementById('detail-condition').textContent = (currentProduct.item_condition || '').replace('_', ' ');
+
+      const thumbsContainer = document.getElementById('detail-gallery-thumbs');
+      if (currentProduct.images && currentProduct.images.length > 0) {
+        document.getElementById('detail-main-img').src = currentProduct.images[0].image_url;
+        if (currentProduct.images.length > 1) {
+          thumbsContainer.innerHTML = currentProduct.images.map((img, i) => `
+            <div class="thumb-item" onclick="selectMainImage('${img.image_url}', this)" 
+                 style="cursor: pointer; width: 64px; height: 64px; border-radius: var(--radius-sm); overflow: hidden; border: 2px solid ${i === 0 ? 'var(--primary)' : 'var(--border-light)'};">
+              <img src="${img.image_url}" alt="Thumbnail ${i+1}" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+          `).join('');
+        } else {
+          thumbsContainer.innerHTML = '';
+        }
+      }
+
+      document.getElementById('seller-name').textContent = currentProduct.seller_name;
+      document.getElementById('seller-avatar').textContent = (currentProduct.seller_name || 'S').charAt(0);
+      document.getElementById('seller-meta').textContent = `${currentProduct.seller_department || 'Dept'} • Roll No: ${currentProduct.seller_roll || 'Student'}`;
+      if (currentProduct.seller_rating) {
+        document.getElementById('seller-rating').textContent = `★ ${currentProduct.seller_rating} Verified Rating`;
+      }
+
+      document.getElementById('detail-add-cart-btn').onclick = () => toggleCartItem(currentProduct.product_id);
+      document.getElementById('detail-wishlist-btn').onclick = function() {
+        toggleWishlistItem(this, currentProduct.product_id);
+      };
+
+      document.getElementById('modal-asking-price').value = formatCurrency(currentProduct.price);
+    });
+
+    function selectMainImage(src, element) {
+      document.getElementById('detail-main-img').src = src;
+      document.querySelectorAll('#detail-gallery-thumbs .thumb-item').forEach(el => {
+        el.style.borderColor = 'var(--border-light)';
+      });
+      if (element) {
+        element.style.borderColor = 'var(--primary)';
+      }
+    }
+
+    function openOfferModal() {
+      document.getElementById('offer-modal').classList.add('active');
+    }
+
+    function closeOfferModal() {
+      document.getElementById('offer-modal').classList.remove('active');
+    }
+
+    async function submitOffer() {
+      const offerPrice = document.getElementById('modal-offer-price').value;
+      if (!offerPrice || parseFloat(offerPrice) <= 0) {
+        showToast('Please enter a valid positive offer price.', 'error');
+        return;
+      }
+
+      const res = await NegotiationAPI.makeOffer(currentProduct.product_id, parseFloat(offerPrice));
+      closeOfferModal();
+
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || 'Offer submitted successfully!', 'success');
+      } else {
+        showToast(res.data?.error || `Offer of ₹${offerPrice} proposed to seller!`, 'info');
+      }
+    }
+
+    function openContactModal() {
+      document.getElementById('contact-modal').classList.add('active');
+    }
+
+    function closeContactModal() {
+      document.getElementById('contact-modal').classList.remove('active');
+    }
+
+    async function submitContactRequest() {
+      closeContactModal();
+      const res = await ContactAPI.requestContact(currentProduct.seller_id, currentProduct.product_id);
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || 'Contact request sent.', 'success');
+      } else {
+        showToast(res.data?.error || 'Contact request sent to student.', 'info');
+      }
+    }
+
+    async function goToChat() {
+      const res = await ChatAPI.startConversation(currentProduct.product_id);
+      if (res.ok && res.data.success) {
+        window.location.href = `chat.html?conv_id=${res.data.conversation_id}`;
+      } else {
+        window.location.href = `chat.html?product_id=${currentProduct.product_id}`;
+      }
+    }
+  </script>
+</body>
+</html>

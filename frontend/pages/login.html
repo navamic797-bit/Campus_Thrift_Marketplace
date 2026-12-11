@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="register.html">Register</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- Login Card Section -->
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-icon" style="margin: 0 auto 16px; width: 48px; height: 48px; font-size: 24px;">🔐</div>
+        <h2>Welcome Back</h2>
+        <p>Log in with your verified college email account.</p>
+      </div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label">REVA University Email Address</label>
+          <input type="email" id="login-email" class="form-control" placeholder="your.name@reva.edu.in" value="aravind.sharma@reva.edu.in" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••••" value="Password@123" required>
+        </div>
+
+        <div class="flex items-center justify-between" style="margin-bottom: 24px; font-size: 13px;">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="remember-me" checked> Remember session
+          </label>
+          <a href="verify-email.html" class="text-muted">Need to Verify Token?</a>
+        </div>
+
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%;">Log In to Marketplace</button>
+      </form>
+
+      <!-- Demo Account Quick Fill Helper for Reviewers -->
+      <div style="margin-top: 24px; padding: 14px; background-color: var(--bg-subtle); border-radius: var(--radius-sm); font-size: 12px; color: var(--text-muted);">
+        <strong>Demo Test Accounts (Password: <code>Password@123</code>):</strong><br>
+        • Student: <code>aravind.sharma@reva.edu.in</code><br>
+        • Admin: <code>admin@reva.edu.in</code>
+      </div>
+
+      <div class="auth-footer">
+        Don't have an account yet? <a href="register.html" class="font-semibold">Join with College Email</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-submit-btn');
+
+      btn.disabled = true;
+      btn.textContent = 'Verifying credentials...';
+      showToast('Authenticating with MySQL server...', 'info');
+
+      const res = await AuthAPI.login(email, password);
+      btn.disabled = false;
+      btn.textContent = 'Log In to Marketplace';
+
+      if (res.ok && res.data.success) {
+        showToast('Login successful! Redirecting to dashboard...', 'success');
+        localStorage.setItem('campus_user', JSON.stringify(res.data.user));
+        setTimeout(() => {
+          if (res.data.user.role === 'admin') {
+            window.location.href = 'admin.html';
+          } else {
+            window.location.href = 'dashboard.html';
+          }
+        }, 1000);
+      } else {
+        const errorMsg = res.data?.error || 'Authentication error. Please check your credentials.';
+        showToast(errorMsg, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

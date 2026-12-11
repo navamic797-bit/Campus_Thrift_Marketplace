@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saved Wishlist | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="cart.html" class="icon-btn" title="Cart"><span>🛒</span></a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Wishlist Content -->
+  <div class="container" style="padding: 40px 0 80px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Saved Wishlist Items</h1>
+        <p id="wishlist-count" class="text-sm text-muted">Bookmarked items you want to keep track of.</p>
+      </div>
+      <a href="browse.html" class="btn btn-outline btn-sm">+ Discover More</a>
+    </div>
+
+    <!-- Wishlist Grid -->
+    <div id="wishlist-grid" class="grid grid-cols-4 gap-6">
+      <p class="text-muted text-center" style="grid-column: 1 / -1; padding: 40px;">Loading your saved items from MySQL...</p>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchLiveWishlist();
+    });
+
+    async function fetchLiveWishlist() {
+      const grid = document.getElementById('wishlist-grid');
+      const countEl = document.getElementById('wishlist-count');
+
+      const res = await WishlistAPI.getWishlist();
+
+      if (res.ok && res.data.success && res.data.wishlist && res.data.wishlist.length > 0) {
+        const items = res.data.wishlist;
+        countEl.textContent = `${items.length} bookmarked items in your MySQL database`;
+
+        grid.innerHTML = items.map(p => {
+          const imageSrc = p.primary_image_url || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80';
+          return `
+            <div class="product-card">
+              <div class="card-media">
+                <img src="${imageSrc}" alt="${p.title}">
+                <div class="card-badges">
+                  <span class="badge ${p.status === 'available' ? 'badge-available' : 'badge-reserved'}">${p.status}</span>
+                </div>
+                <button class="wishlist-btn active" onclick="removeFromWishlist(${p.product_id})" title="Remove from Wishlist">♥</button>
+              </div>
+              <div class="card-body">
+                <div class="card-category">${p.category_name || 'Item'}</div>
+                <a href="product-detail.html?id=${p.product_id}" class="card-title">${p.title}</a>
+                <div class="card-price-row">
+                  <div class="card-price">${formatCurrency(p.price)}</div>
+                  <button onclick="moveToCart(${p.product_id})" class="btn btn-primary btn-sm">Move to Cart</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        countEl.textContent = '0 saved items';
+        grid.innerHTML = `
+          <div class="auth-card text-center" style="grid-column: 1 / -1; max-width: 100%; padding: 60px 20px;">
+            <h3>Your Wishlist is Empty</h3>
+            <p class="text-muted" style="margin: 10px 0 20px;">Save items you are interested in by clicking the heart icon on any product.</p>
+            <a href="browse.html" class="btn btn-primary">Browse Catalog</a>
+          </div>
+        `;
+      }
+    }
+
+    async function removeFromWishlist(id) {
+      await WishlistAPI.removeFromWishlist(id);
+      showToast('Removed from wishlist.', 'info');
+      fetchLiveWishlist();
+      syncBadges();
+    }
+
+    async function moveToCart(id) {
+      await CartAPI.addToCart(id);
+      await WishlistAPI.removeFromWishlist(id);
+      showToast('Moved to shopping cart!', 'success');
+      fetchLiveWishlist();
+      syncBadges();
+    }
+  </script>
+</body>
+</html>

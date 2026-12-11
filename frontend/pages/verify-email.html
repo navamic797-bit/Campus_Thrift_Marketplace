@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify College Email | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="login.html">Log In</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- Verification Card -->
+  <main class="auth-page">
+    <div class="auth-card text-center">
+      <div class="brand-icon" style="margin: 0 auto 16px; width: 56px; height: 56px; font-size: 28px;">✉️</div>
+      <h2>Verify College Email</h2>
+      <p style="margin-bottom: 24px;">Enter the expiring verification token issued to your institutional college inbox.</p>
+
+      <form id="verify-form" style="text-align: left;">
+        <div class="form-group">
+          <label class="form-label">College Verification Token</label>
+          <input type="text" id="verify-token" class="form-control" placeholder="Paste verification token here..." required>
+          <span class="text-xs text-muted">⏱️ Tokens expire automatically after 24 hours.</span>
+        </div>
+
+        <button type="submit" id="verify-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Verify & Activate Account</button>
+      </form>
+
+      <div class="auth-footer">
+        Already verified? <a href="login.html" class="font-semibold">Log In to Marketplace</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('token');
+      if (token) {
+        document.getElementById('verify-token').value = token;
+        showToast('Token automatically detected from registration session.', 'info');
+      }
+    });
+
+    document.getElementById('verify-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = document.getElementById('verify-token').value.trim();
+      const btn = document.getElementById('verify-submit-btn');
+
+      if (!token) {
+        showToast('Please enter a verification token.', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Validating token in database...';
+
+      const res = await AuthAPI.verifyEmail(token);
+      btn.disabled = false;
+      btn.textContent = 'Verify & Activate Account';
+
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || 'College email verified! Redirecting to login...', 'success');
+        setTimeout(() => window.location.href = 'login.html', 1500);
+      } else {
+        showToast(res.data?.error || 'Verification token invalid or expired.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

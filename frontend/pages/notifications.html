@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-outline btn-sm">Dashboard</a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notifications Feed -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 800px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Campus Notifications</h1>
+        <p class="text-sm text-muted">Stay informed about incoming offers, messages, and pickup confirmations.</p>
+      </div>
+      <button onclick="handleMarkAllRead()" class="btn btn-outline btn-sm">Mark All as Read</button>
+    </div>
+
+    <!-- Notification Cards Feed Container -->
+    <div id="notifications-list" class="flex flex-col gap-3">
+      <p class="text-muted text-center" style="padding: 30px;">Loading notifications from MySQL...</p>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchNotifications();
+    });
+
+    async function fetchNotifications() {
+      const container = document.getElementById('notifications-list');
+      const res = await NotificationAPI.getNotifications();
+
+      if (res.ok && res.data.success && res.data.notifications && res.data.notifications.length > 0) {
+        const notifs = res.data.notifications;
+        const iconMap = {
+          offer: '🤝',
+          pickup: '📍',
+          message: '💬',
+          order: '📦',
+          system: '🔔'
+        };
+
+        container.innerHTML = notifs.map(n => `
+          <div class="auth-card" style="max-width: 100%; padding: 18px; border-left: 4px solid ${n.is_read ? 'var(--border-light)' : 'var(--primary)'};">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <span style="font-size: 20px;">${iconMap[n.notification_type] || '🔔'}</span>
+                <div>
+                  <strong style="font-size: 14px;">${n.title}</strong>
+                  <p class="text-sm text-muted" style="margin-top: 2px;">${n.message}</p>
+                </div>
+              </div>
+              ${!n.is_read ? `<button onclick="handleMarkSingleRead(${n.notification_id})" class="btn btn-outline btn-sm">Mark Read</button>` : '<span class="text-xs text-muted">Read</span>'}
+            </div>
+            <span class="text-xs text-muted" style="display: block; margin-top: 8px;">
+              ${new Date(n.created_at || Date.now()).toLocaleString()}
+            </span>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = `
+          <div class="auth-card text-center" style="max-width: 100%; padding: 40px 20px;">
+            <h3>No New Notifications</h3>
+            <p class="text-muted text-sm" style="margin-top: 6px;">You are all caught up with your campus marketplace activity.</p>
+          </div>
+        `;
+      }
+    }
+
+    async function handleMarkSingleRead(notifId) {
+      await NotificationAPI.markRead(notifId);
+      showToast('Notification marked as read.', 'info');
+      fetchNotifications();
+      syncBadges();
+    }
+
+    async function handleMarkAllRead() {
+      await NotificationAPI.markAllRead();
+      showToast('All notifications marked as read.', 'info');
+      fetchNotifications();
+      syncBadges();
+    }
+  </script>
+</body>
+</html>

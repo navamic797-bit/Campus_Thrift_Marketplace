@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Thrift Marketplace | Student-to-Student Campus Exchange</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/home.css">
+</head>
+<body>
+
+  <!-- =========================================================================
+       1. NAVIGATION HEADER
+       ========================================================================= -->
+  <header class="site-header">
+    <div class="container navbar">
+      <!-- Brand Logo -->
+      <a href="index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <!-- Quick Search Bar -->
+      <div class="nav-search">
+        <form action="pages/browse.html" method="GET">
+          <button type="submit" class="search-icon-btn">🔍</button>
+          <input type="text" name="q" placeholder="Search textbooks, calculators, cycles...">
+        </form>
+      </div>
+
+      <!-- Navigation Links -->
+      <ul class="nav-links">
+        <li class="nav-item"><a href="index.html" class="active">Home</a></li>
+        <li class="nav-item"><a href="pages/browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="pages/sell.html">Sell Item</a></li>
+        <li class="nav-item"><a href="pages/chat.html">Messages</a></li>
+        <li class="nav-item"><a href="pages/orders.html">Orders</a></li>
+      </ul>
+
+      <!-- User Action Icons & Auth Buttons -->
+      <div class="nav-actions">
+        <!-- Wishlist Icon -->
+        <a href="pages/wishlist.html" class="icon-btn" title="Saved Wishlist">
+          <span>♥</span>
+          <span id="nav-wishlist-badge" class="badge-count" style="display: none;">0</span>
+        </a>
+
+        <!-- Shopping Cart Icon -->
+        <a href="pages/cart.html" class="icon-btn" title="Shopping Cart">
+          <span>🛒</span>
+          <span id="nav-cart-badge" class="badge-count" style="display: none;">0</span>
+        </a>
+
+        <!-- Notifications -->
+        <a href="pages/notifications.html" class="icon-btn" title="Notifications">
+          <span>🔔</span>
+          <span class="badge-count" style="display: none;">0</span>
+        </a>
+
+        <!-- Login / Register Buttons -->
+        <a href="pages/login.html" class="btn btn-outline btn-sm">Log In</a>
+        <a href="pages/register.html" class="btn btn-primary btn-sm">Join Campus</a>
+
+        <!-- Mobile Menu Toggle -->
+        <button class="mobile-toggle" aria-label="Toggle Navigation">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       2. HERO SECTION
+       ========================================================================= -->
+  <section class="hero-section">
+    <div class="container hero-content">
+      <div class="hero-pill">
+        <span>🛡️ Exclusively for Verified Enrolled Students</span>
+      </div>
+
+      <h1 class="hero-title">
+        Buy, Sell & Trade on Your Campus. <span>Save More.</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        The trusted, peer-to-peer thrift marketplace for textbooks, lab aprons, drafting tools, electronics, and hostel essentials within our college.
+      </p>
+
+      <!-- Hero Search Form -->
+      <form id="hero-search-form" class="hero-search-box">
+        <input type="text" id="hero-search-query" class="hero-search-input" placeholder="What are you looking for this semester?">
+        <select id="hero-search-category" class="hero-category-select">
+          <option value="">All Categories</option>
+          <!-- Dynamically populated by js/home.js -->
+        </select>
+        <button type="submit" class="btn btn-primary btn-lg">Search Catalog</button>
+      </form>
+
+      <div class="flex justify-center gap-3">
+        <a href="pages/browse.html" class="btn btn-outline" style="color: #fff; border-color: rgba(255,255,255,0.3);">Explore Catalog</a>
+        <a href="pages/sell.html" class="btn btn-primary">List an Item for Sale</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       3. CAMPUS TRUST & STATS BAR
+       ========================================================================= -->
+  <div class="container">
+    <div class="stats-bar">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <h3>100%</h3>
+          <p>Verified College Students</p>
+        </div>
+        <div class="stat-item">
+          <h3>₹0</h3>
+          <p>Commission & Platform Fees</p>
+        </div>
+        <div class="stat-item">
+          <h3>10</h3>
+          <p>Safe Campus Pickup Spots</p>
+        </div>
+        <div class="stat-item">
+          <h3>₹1.8L+</h3>
+          <p>Saved by Junior Students</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       4. CATEGORY HIGHLIGHTS
+       ========================================================================= -->
+  <section class="categories-section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Explore by Academic Category</h2>
+          <p class="section-desc">Find exactly what you need for your courses, laboratories, and hostel room.</p>
+        </div>
+        <a href="pages/browse.html" class="btn btn-outline btn-sm">View All Categories →</a>
+      </div>
+
+      <div id="categories-grid" class="grid grid-cols-4 gap-4">
+        <!-- Dynamically populated by js/home.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. FEATURED LISTINGS
+       ========================================================================= -->
+  <section style="padding: 20px 0 80px;">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Recent Campus Listings</h2>
+          <p class="section-desc">Verified pre-owned items posted by fellow students on campus.</p>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex gap-2">
+          <button class="btn btn-primary btn-sm filter-tab-btn active" onclick="filterFeaturedTab(this, 'all')">All</button>
+          <button class="btn btn-outline btn-sm filter-tab-btn" onclick="filterFeaturedTab(this, '1')">Books</button>
+          <button class="btn btn-outline btn-sm filter-tab-btn" onclick="filterFeaturedTab(this, '2')">Electronics</button>
+          <button class="btn btn-outline btn-sm filter-tab-btn" onclick="filterFeaturedTab(this, '4')">Drawing</button>
+        </div>
+      </div>
+
+      <div id="featured-products-grid" class="grid grid-cols-4 gap-6">
+        <!-- Dynamically populated by js/home.js with realistic preview data -->
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       6. HOW IT WORKS
+       ========================================================================= -->
+  <section class="how-it-works-section">
+    <div class="container">
+      <div class="text-center" style="max-width: 600px; margin: 0 auto 50px;">
+        <h2 class="section-title">How Campus Thrift Works</h2>
+        <p class="section-desc">Simple, secure, and built specifically for our student community.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-6">
+        <div class="step-card">
+          <div class="step-number">1</div>
+          <h3>Verify College Email</h3>
+          <p>Register with your official college domain email address to ensure a trusted, student-only environment.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">2</div>
+          <h3>Chat & Negotiate</h3>
+          <p>Discuss product condition, make formal price offers, and coordinate directly with student peers.</p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-number">3</div>
+          <h3>Meet at Safe Pickup Spot</h3>
+          <p>Schedule a handoff at the Central Library, Canteen, or Main Gate. Inspect the item in person and settle directly.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       7. CAMPUS SAFETY & TRUST BANNER
+       ========================================================================= -->
+  <div class="container">
+    <div class="safety-banner">
+      <div class="safety-content">
+        <h3>Safe, Direct & Transparent</h3>
+        <p>No outside strangers. No delivery shipping delays. No online payment gateways taking cuts. Meet your fellow collegemates on campus grounds and complete transactions with confidence.</p>
+      </div>
+      <div>
+        <a href="pages/register.html" class="btn btn-primary btn-lg">Get Started Free</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       8. SITE FOOTER
+       ========================================================================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <h3>🎓 Campus Thrift Marketplace</h3>
+          <p>An intra-college student marketplace developed as a Database Management Systems (DBMS) project. Built with MySQL 8, Python Flask, HTML5, CSS3, and JavaScript.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Marketplace</h4>
+          <ul>
+            <li><a href="pages/browse.html">Browse Catalog</a></li>
+            <li><a href="pages/sell.html">Sell an Item</a></li>
+            <li><a href="pages/wishlist.html">Saved Wishlist</a></li>
+            <li><a href="pages/cart.html">Shopping Cart</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Account & Orders</h4>
+          <ul>
+            <li><a href="pages/login.html">Student Login</a></li>
+            <li><a href="pages/register.html">Register Account</a></li>
+            <li><a href="pages/orders.html">My Orders</a></li>
+            <li><a href="pages/chat.html">Messages</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Administration</h4>
+          <ul>
+            <li><a href="pages/admin.html">Admin Dashboard</a></li>
+            <li><a href="pages/pickups.html">Pickup Landmarks</a></li>
+            <li><a href="documentation/problem_statement.md">Project Report</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 Campus Thrift Marketplace. Designed for College Academic Demonstration.</p>
+        <p>Pure Relational Database Design • MySQL Community Server</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/navbar.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

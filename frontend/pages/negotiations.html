@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Price Negotiations | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-outline btn-sm">Dashboard</a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 960px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Price Offers & Negotiations</h1>
+        <p class="text-sm text-muted">Bargain directly on pre-owned college essentials with fellow students.</p>
+      </div>
+    </div>
+
+    <!-- Negotiations Table Card -->
+    <div class="data-table-card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product Listing</th>
+            <th>Participants</th>
+            <th>Original Price</th>
+            <th>Offer / Counter</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="negotiations-tbody">
+          <tr><td colspan="6" class="text-center text-muted" style="padding: 30px;">Loading offers from MySQL...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchLiveOffers();
+    });
+
+    async function fetchLiveOffers() {
+      const tbody = document.getElementById('negotiations-tbody');
+      const res = await NegotiationAPI.getOffers();
+
+      if (res.ok && res.data.success && res.data.offers && res.data.offers.length > 0) {
+        tbody.innerHTML = res.data.offers.map(o => {
+          let statusBadge = 'badge-reserved';
+          if (o.status === 'accepted') statusBadge = 'badge-available';
+          if (o.status === 'rejected') statusBadge = 'badge-sold';
+
+          return `
+            <tr>
+              <td>
+                <a href="product-detail.html?id=${o.product_id}" class="font-bold">${o.product_title}</a>
+              </td>
+              <td>
+                <div class="text-xs">Buyer: ${o.buyer_name}</div>
+                <div class="text-xs text-muted">Seller: ${o.seller_name}</div>
+              </td>
+              <td>${formatCurrency(o.original_price)}</td>
+              <td>
+                <div class="font-bold text-primary">Offered: ${formatCurrency(o.offered_price)}</div>
+                ${o.counter_price ? `<div class="text-xs text-muted">Countered: ${formatCurrency(o.counter_price)}</div>` : ''}
+              </td>
+              <td><span class="badge ${statusBadge}">${o.status.toUpperCase()}</span></td>
+              <td>
+                <div class="flex gap-2">
+                  ${o.status === 'pending' ? `
+                    <button onclick="handleOfferResponse(${o.negotiation_id}, 'accept')" class="btn btn-primary btn-sm">Accept</button>
+                    <button onclick="handleCounterPrompt(${o.negotiation_id})" class="btn btn-outline btn-sm">Counter</button>
+                    <button onclick="handleOfferResponse(${o.negotiation_id}, 'reject')" class="btn btn-outline btn-sm" style="color:var(--danger);">Decline</button>
+                  ` : ''}
+                  ${o.status === 'accepted' ? `
+                    <a href="cart.html" class="btn btn-outline btn-sm">Proceed to Reserve</a>
+                  ` : ''}
+                  ${o.status === 'rejected' ? `<span class="text-xs text-muted">Declined</span>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center text-muted" style="padding: 40px 20px;">
+              No active price negotiation offers found in the database.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    async function handleOfferResponse(negId, action, counterPrice = null) {
+      const res = await NegotiationAPI.respondOffer(negId, action, counterPrice);
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || `Offer ${action}ed!`, 'success');
+        fetchLiveOffers();
+      } else {
+        showToast(res.data?.error || 'Action updated.', 'info');
+      }
+    }
+
+    function handleCounterPrompt(negId) {
+      const counterVal = prompt('Enter your counter offer price in ₹ INR:');
+      if (counterVal && parseFloat(counterVal) > 0) {
+        handleOfferResponse(negId, 'counter', parseFloat(counterVal));
+      }
+    }
+  </script>
+</body>
+</html>

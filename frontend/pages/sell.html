@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sell an Item | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-outline btn-sm">My Dashboard</a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sell Item Form Section -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 800px;">
+    <div class="auth-card" style="max-width: 100%;">
+      <div style="margin-bottom: 24px;">
+        <h1 style="font-size: 24px;">List an Item for Sale</h1>
+        <p class="text-sm text-muted">Post your pre-owned textbooks, lab gear, or hostel items to fellow students.</p>
+      </div>
+
+      <form id="sell-product-form">
+        <div class="form-group">
+          <label class="form-label">Item Title</label>
+          <input type="text" id="sell-title" class="form-control" placeholder="e.g. Higher Engineering Mathematics - B.S. Grewal (44th Ed)" required>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="form-group">
+            <label class="form-label">Category <span class="text-danger">*</span></label>
+            <select id="sell-category" class="form-control" required>
+              <option value="" disabled selected>Loading categories from MySQL...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Physical Condition <span class="text-danger">*</span></label>
+            <select id="sell-condition" class="form-control" required>
+              <option value="like_new">Like New (Barely used, clean)</option>
+              <option value="brand_new">Brand New (Unopened/Mint)</option>
+              <option value="good" selected>Good (Minor wear, fully functional)</option>
+              <option value="fair">Fair (Visible use, works fine)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Conditional Custom Category for "Others" -->
+        <div class="form-group" id="custom-category-group" style="display: none;">
+          <label class="form-label">Custom Item Category / Product Type <span class="text-danger">*</span></label>
+          <input type="text" id="sell-custom-category" class="form-control" placeholder="e.g. Musical Instruments, Board Games, Prototyping Kits">
+          <span class="text-xs text-muted">Since you selected 'Others', describe the item category or type so students can find it easily.</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="form-group">
+            <label class="form-label">Asking Price (₹ INR) <span class="text-danger">*</span></label>
+            <input type="number" id="sell-price" class="form-control" placeholder="e.g. 450" min="0" step="10" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Preferred Campus Pickup Spot</label>
+            <select id="sell-pickup" class="form-control">
+              <option>Central Library Foyer</option>
+              <option>Student Canteen Lawn Steps</option>
+              <option>Main Campus Security Gate #1</option>
+              <option>Mechanical Workshop Quadrangle</option>
+              <option>Hostel Block A Lounge</option>
+              <option>Hostel Block B Porch</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Direct Multi-Image Upload Section (File Picker & Drag-and-Drop) -->
+        <div class="form-group">
+          <div class="flex items-center justify-between" style="margin-bottom: 6px;">
+            <label class="form-label" style="margin-bottom: 0;">Product Photos (Direct Device Upload)</label>
+            <span id="image-count-indicator" class="text-xs text-muted">0 / 5 images selected</span>
+          </div>
+
+          <!-- Hidden file input for file picker dialog -->
+          <input type="file" id="sell-file-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple style="display: none;">
+
+          <!-- Drag and drop zone -->
+          <div id="drop-zone" class="image-upload-dropzone">
+            <div class="upload-icon">📷</div>
+            <h4>Drag & drop product images here</h4>
+            <p class="text-sm text-muted" style="margin-bottom: 12px;">or click anywhere in this area to browse from your device</p>
+            <button type="button" id="upload-images-btn" class="btn btn-outline btn-sm">
+              📁 Upload Images from Device
+            </button>
+            <div class="text-xs text-muted" style="margin-top: 12px;">
+              Accepted formats: JPG, JPEG, PNG, WEBP • Max 5 MB per photo • Up to 5 photos
+            </div>
+          </div>
+
+          <!-- Previews Container -->
+          <div id="image-preview-grid" class="image-preview-grid" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Detailed Description <span class="text-danger">*</span></label>
+          <textarea id="sell-desc" class="form-control" rows="4" placeholder="Mention course syllabus relevance, included accessories, or reasons for selling..." required></textarea>
+        </div>
+
+        <div class="flex items-center justify-between" style="margin-top: 24px;">
+          <a href="dashboard.html" class="btn btn-outline">Cancel</a>
+          <button type="submit" id="sell-submit-btn" class="btn btn-primary btn-lg">Publish Listing to Catalog</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    // Selected File storage for multi-image upload
+    let selectedFiles = [];
+    const MAX_FILES = 5;
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+    const ALLOWED_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 1. Dynamically load categories from MySQL
+      await loadCategories();
+
+      // 2. Set up image upload handlers (file picker + drag & drop)
+      setupImageUpload();
+    });
+
+    async function loadCategories() {
+      const select = document.getElementById('sell-category');
+      try {
+        const categories = await ProductAPI.getCategories();
+        if (categories && categories.length > 0) {
+          select.innerHTML = '<option value="" disabled selected>-- Select an Academic Category --</option>' + 
+            categories.map(c => `<option value="${c.category_id}" data-name="${c.category_name}">${c.category_name}</option>`).join('');
+        }
+      } catch (err) {
+        console.error('Failed to load categories:', err);
+      }
+
+      // Handle "Others" category selection
+      select.addEventListener('change', () => {
+        const selectedOpt = select.options[select.selectedIndex];
+        const catName = selectedOpt ? selectedOpt.getAttribute('data-name') || selectedOpt.textContent : '';
+        const customGroup = document.getElementById('custom-category-group');
+        const customInput = document.getElementById('sell-custom-category');
+
+        if (catName.trim().toLowerCase() === 'others') {
+          customGroup.style.display = 'block';
+          customInput.required = true;
+          customInput.focus();
+        } else {
+          customGroup.style.display = 'none';
+          customInput.required = false;
+        }
+      });
+    }
+
+    function setupImageUpload() {
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('sell-file-input');
+      const uploadBtn = document.getElementById('upload-images-btn');
+
+      // Click to trigger file picker
+      dropZone.addEventListener('click', (e) => {
+        if (e.target !== uploadBtn) fileInput.click();
+      });
+      uploadBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+
+      // File input change
+      fileInput.addEventListener('change', () => {
+        handleNewFiles(fileInput.files);
+        fileInput.value = ''; // Reset so the same file can be re-selected if removed
+      });
+
+      // Drag and drop events
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('dropzone-active');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          handleNewFiles(dt.files);
+        }
+      });
+    }
+
+    function handleNewFiles(fileList) {
+      for (const file of fileList) {
+        if (selectedFiles.length >= MAX_FILES) {
+          showToast(`Maximum limit reached: You can upload up to ${MAX_FILES} images per product.`, 'error');
+          break;
+        }
+
+        // Validate extension
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!ALLOWED_EXTS.includes(ext)) {
+          showToast(`'${file.name}' has an unsupported format. Please use JPG, JPEG, PNG, or WEBP.`, 'error');
+          continue;
+        }
+
+        // Validate size (5 MB)
+        if (file.size > MAX_FILE_SIZE) {
+          showToast(`'${file.name}' is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Max limit is 5 MB.`, 'error');
+          continue;
+        }
+
+        // Prevent duplicate file selection
+        const duplicate = selectedFiles.some(f => f.name === file.name && f.size === file.size);
+        if (!duplicate) {
+          selectedFiles.push(file);
+        }
+      }
+
+      renderPreviews();
+    }
+
+    function renderPreviews() {
+      const grid = document.getElementById('image-preview-grid');
+      const counter = document.getElementById('image-count-indicator');
+
+      if (selectedFiles.length === 0) {
+        grid.style.display = 'none';
+        grid.innerHTML = '';
+        counter.textContent = '0 / 5 images selected';
+        return;
+      }
+
+      grid.style.display = 'grid';
+      counter.textContent = `${selectedFiles.length} / ${MAX_FILES} images selected`;
+
+      grid.innerHTML = '';
+      selectedFiles.forEach((file, index) => {
+        const card = document.createElement('div');
+        card.className = 'preview-card';
+
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = file.name;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'remove-btn';
+        removeBtn.innerHTML = '&times;';
+        removeBtn.title = 'Remove this image';
+        removeBtn.onclick = (e) => {
+          e.stopPropagation();
+          removeImage(index);
+        };
+
+        card.appendChild(img);
+        card.appendChild(removeBtn);
+
+        if (index === 0) {
+          const tag = document.createElement('div');
+          tag.className = 'primary-tag';
+          tag.textContent = '★ Primary Cover';
+          card.appendChild(tag);
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function removeImage(index) {
+      selectedFiles.splice(index, 1);
+      renderPreviews();
+    }
+
+    // Product Submission
+    document.getElementById('sell-product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('sell-title').value.trim();
+      const price = document.getElementById('sell-price').value;
+      const category_id = document.getElementById('sell-category').value;
+      const item_condition = document.getElementById('sell-condition').value;
+      const description = document.getElementById('sell-desc').value.trim();
+      const custom_category = document.getElementById('sell-custom-category').value.trim();
+
+      if (!category_id) {
+        showToast('Please select a valid product category.', 'error');
+        document.getElementById('sell-category').focus();
+        return;
+      }
+
+      const submitBtn = document.getElementById('sell-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Uploading images & listing in MySQL...';
+
+      try {
+        const formData = new FormData();
+        formData.append('title', title);
+        formData.append('price', price);
+        formData.append('category_id', category_id);
+        formData.append('item_condition', item_condition);
+        formData.append('description', description);
+        if (custom_category) {
+          formData.append('custom_category', custom_category);
+        }
+
+        // Attach all selected image files
+        selectedFiles.forEach(file => {
+          formData.append('images', file);
+        });
+
+        const res = await ProductAPI.createProduct(formData);
+
+        if (res.ok && res.data.success) {
+          showToast('Product successfully listed with uploaded photos!', 'success');
+          setTimeout(() => window.location.href = 'browse.html', 1200);
+        } else {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Publish Listing to Catalog';
+          showToast(res.data?.error || 'Failed to list product. Please check your fields.', 'error');
+        }
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Publish Listing to Catalog';
+        showToast('Network error while uploading product images.', 'error');
+      }
+    });
+  </script>
+</body>
+</html>

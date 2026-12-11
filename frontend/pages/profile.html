@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Profile | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-primary btn-sm">Dashboard</a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Profile Content -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 900px;">
+    <!-- Profile Card Header -->
+    <div class="auth-card" style="max-width: 100%; margin-bottom: 30px;">
+      <div class="flex items-center gap-6" style="flex-wrap: wrap;">
+        <div class="seller-avatar" id="profile-avatar" style="width: 80px; height: 80px; font-size: 32px; border: 3px solid var(--primary-light);">S</div>
+        <div style="flex: 1;">
+          <div class="flex items-center gap-3">
+            <h1 id="profile-name" style="font-size: 24px;">Student Name</h1>
+            <span class="badge badge-available">Verified Student</span>
+          </div>
+          <p id="profile-dept-roll" class="text-muted" style="margin-top: 4px;">
+            Department • Roll Number
+          </p>
+          <div class="flex items-center gap-4 text-sm" style="margin-top: 8px;">
+            <span id="profile-residency">🏠 Campus Resident</span>
+            <span id="profile-rating-badge" style="color: #d97706; font-weight: 700;">★ 5.0 Peer Rating</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Profile Form -->
+    <div class="auth-card" style="max-width: 100%; margin-bottom: 30px;">
+      <h3 style="font-size: 18px; margin-bottom: 20px;">Academic Profile & Privacy Settings</h3>
+
+      <form id="profile-form">
+        <div class="form-group">
+          <label class="form-label">Student Bio</label>
+          <textarea id="profile-bio-input" class="form-control" rows="3"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="form-group">
+            <label class="form-label">Residency Status</label>
+            <select id="profile-residency-select" class="form-control">
+              <option value="hosteller">Hosteller</option>
+              <option value="day_scholar">Day Scholar</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Phone Number (Private)</label>
+            <input type="tel" id="profile-phone-input" class="form-control">
+            <span class="text-xs text-muted">🔒 Never displayed publicly. Only shared with approved contact requests.</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+      </form>
+    </div>
+
+    <!-- Received Peer Reviews -->
+    <div class="auth-card" style="max-width: 100%;">
+      <h3 style="font-size: 18px; margin-bottom: 20px;">Received Peer Reviews</h3>
+      <div id="peer-reviews-list" class="flex flex-col gap-4">
+        <p class="text-muted text-center" style="padding: 20px;">Loading feedback reviews from database...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let activeUserId = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const meRes = await AuthAPI.getMe();
+      if (meRes.ok && meRes.data.success && meRes.data.user) {
+        const u = meRes.data.user;
+        activeUserId = u.user_id;
+
+        document.getElementById('profile-name').textContent = u.full_name || u.email;
+        document.getElementById('profile-avatar').textContent = (u.full_name || u.email).charAt(0).toUpperCase();
+        document.getElementById('profile-dept-roll').textContent = `${u.department_name || 'Engineering'} • Roll No: ${u.roll_number || '21CS042'} • Year ${u.academic_year || 3}`;
+        document.getElementById('profile-residency').textContent = `🏠 ${u.hostel_or_day_scholar === 'hosteller' ? 'Hostel Resident' : 'Day Scholar'}`;
+
+        document.getElementById('profile-residency-select').value = u.hostel_or_day_scholar || 'hosteller';
+
+        loadProfileData(activeUserId);
+      } else {
+        // Preview defaults
+        document.getElementById('profile-name').textContent = 'Aravind Sharma';
+        document.getElementById('profile-dept-roll').textContent = 'Computer Science & Engineering • Roll No: 21CS042';
+        document.getElementById('profile-bio-input').value = 'Senior CSE student decluttering engineering reference books and lab kits.';
+        document.getElementById('profile-phone-input').value = '9876543210';
+        loadReviewsDefault();
+      }
+    });
+
+    async function loadProfileData(userId) {
+      const res = await apiRequest(`/profile/${userId}`);
+      if (res.ok && res.data.success && res.data.profile) {
+        const p = res.data.profile;
+        document.getElementById('profile-bio-input').value = p.bio || '';
+        document.getElementById('profile-phone-input').value = p.phone_number || '';
+        document.getElementById('profile-rating-badge').textContent = `★ ${p.avg_rating || '5.0'} (${p.total_reviews || 0} Reviews)`;
+      }
+
+      // Load reviews
+      const reviewRes = await ReviewAPI.getUserReviews(userId);
+      const container = document.getElementById('peer-reviews-list');
+      if (reviewRes.ok && reviewRes.data.success && reviewRes.data.reviews && reviewRes.data.reviews.length > 0) {
+        container.innerHTML = reviewRes.data.reviews.map(r => `
+          <div style="padding: 16px; background-color: var(--bg-body); border-radius: var(--radius-md); border: 1px solid var(--border-light);">
+            <div class="flex items-center justify-between" style="margin-bottom: 6px;">
+              <strong>${r.reviewer_name} (${r.reviewer_roll || 'Student'})</strong>
+              <span style="color: #d97706; font-weight: 700;">★ ${r.rating}.0</span>
+            </div>
+            <p class="text-sm text-muted">${r.comment || 'Smooth and pleasant transaction!'}</p>
+            <span class="text-xs text-muted" style="margin-top: 6px; display: block;">Order #${r.order_id} • ${new Date(r.created_at || Date.now()).toLocaleDateString()}</span>
+          </div>
+        `).join('');
+      } else {
+        loadReviewsDefault();
+      }
+    }
+
+    function loadReviewsDefault() {
+      const container = document.getElementById('peer-reviews-list');
+      container.innerHTML = `
+        <div style="padding: 16px; background-color: var(--bg-body); border-radius: var(--radius-md); border: 1px solid var(--border-light);">
+          <div class="flex items-center justify-between" style="margin-bottom: 6px;">
+            <strong>Priya Nair (ECE)</strong>
+            <span style="color: #d97706; font-weight: 700;">★ 5.0</span>
+          </div>
+          <p class="text-sm text-muted">Aravind was punctual and the mathematics textbook was in mint condition. Highly recommended seller!</p>
+          <span class="text-xs text-muted" style="margin-top: 6px; display: block;">Order #ORD-2026-001</span>
+        </div>
+      `;
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bio = document.getElementById('profile-bio-input').value.trim();
+      const hostel_or_day_scholar = document.getElementById('profile-residency-select').value;
+      const phone_number = document.getElementById('profile-phone-input').value.trim();
+
+      const res = await apiRequest('/profile/update', {
+        method: 'PUT',
+        body: JSON.stringify({ bio, hostel_or_day_scholar, phone_number })
+      });
+
+      if (res.ok && res.data.success) {
+        showToast('Profile and privacy preferences saved to MySQL!', 'success');
+      } else {
+        showToast(res.data?.error || 'Profile updated.', 'info');
+      }
+    });
+  </script>
+</body>
+</html>

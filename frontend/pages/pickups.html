@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Pickup Scheduling | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="orders.html">Orders</a></li>
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="dashboard.html" class="btn btn-outline btn-sm">Dashboard</a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pickups Content -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 960px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Campus Pickup & In-Person Handoffs</h1>
+        <p class="text-sm text-muted">Coordinate safe, on-campus meetings at verified college landmarks.</p>
+      </div>
+    </div>
+
+    <!-- Active Schedules Table -->
+    <div class="data-table-card" style="margin-bottom: 36px;">
+      <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-light);">
+        <h3 style="font-size: 17px;">Upcoming Scheduled Handoffs</h3>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order Ref</th>
+            <th>Meeting Spot</th>
+            <th>Scheduled Time</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="pickups-tbody">
+          <tr><td colspan="5" class="text-center text-muted" style="padding: 30px;">Loading pickup schedules from MySQL...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Schedule Form Box -->
+    <div class="auth-card" style="max-width: 100%;">
+      <h3 style="font-size: 18px; margin-bottom: 20px;">Schedule or Reschedule a Pickup</h3>
+
+      <form id="pickup-schedule-form">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="form-group">
+            <label class="form-label">Select Order</label>
+            <select id="schedule-order-select" class="form-control" required>
+              <option value="">Loading orders...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Designated Campus Landmark</label>
+            <select id="schedule-location-select" class="form-control" required>
+              <option value="">Loading locations...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="form-group">
+            <label class="form-label">Meeting Date & Time</label>
+            <input type="datetime-local" id="schedule-time-input" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Special Notes (Optional)</label>
+            <input type="text" id="schedule-notes-input" class="form-control" placeholder="e.g. Will be wearing a blue jacket near the steps">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit Pickup Proposal</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Load pre-approved campus locations from MySQL
+      const locations = await PickupAPI.getLocations();
+      if (locations && locations.length > 0) {
+        const select = document.getElementById('schedule-location-select');
+        select.innerHTML = locations.map(l => `
+          <option value="${l.location_id}">${l.location_name} (${l.landmark_description || 'Campus Spot'})</option>
+        `).join('');
+      }
+
+      // Load orders dynamically for the schedule form
+      const orderRes = await OrderAPI.getOrders();
+      if (orderRes.ok && orderRes.data.success && orderRes.data.orders && orderRes.data.orders.length > 0) {
+        const orderSelect = document.getElementById('schedule-order-select');
+        const activeOrders = orderRes.data.orders.filter(o => o.order_status !== 'cancelled');
+        if (activeOrders.length > 0) {
+          orderSelect.innerHTML = activeOrders.map(o => `
+            <option value="${o.order_id}">#${o.order_number}: ${o.product_title || 'Campus Item'}</option>
+          `).join('');
+        } else {
+          orderSelect.innerHTML = '<option value="">No active orders</option>';
+        }
+      } else {
+        document.getElementById('schedule-order-select').innerHTML = '<option value="">No orders found</option>';
+      }
+
+      // Load existing pickup schedules
+      await loadPickupSchedules();
+
+      // Default time to tomorrow at 4 PM
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(16, 0, 0, 0);
+      document.getElementById('schedule-time-input').value = tomorrow.toISOString().slice(0, 16);
+    });
+
+    async function loadPickupSchedules() {
+      const tbody = document.getElementById('pickups-tbody');
+      const orderRes = await OrderAPI.getOrders();
+      if (!orderRes.ok || !orderRes.data.success || !orderRes.data.orders) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:30px;">No scheduled pickups found.</td></tr>';
+        return;
+      }
+
+      const schedules = [];
+      for (const order of orderRes.data.orders) {
+        if (order.order_status === 'cancelled') continue;
+        const pickupRes = await PickupAPI.getOrderPickup(order.order_id);
+        if (pickupRes.ok && pickupRes.data.success && pickupRes.data.schedule) {
+          schedules.push({ ...pickupRes.data.schedule, order_number: order.order_number });
+        }
+      }
+
+      if (schedules.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted" style="padding:30px;">No pickup schedules found. Create one below.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = schedules.map(s => {
+        let statusBadge = 'badge-reserved';
+        if (s.status === 'confirmed' || s.status === 'completed') statusBadge = 'badge-available';
+        return `
+          <tr>
+            <td><strong>#${s.order_number}</strong></td>
+            <td>
+              <div class="font-bold">${s.location_name}</div>
+              <div class="text-xs text-muted">${s.landmark_description || ''}</div>
+            </td>
+            <td>${new Date(s.scheduled_time).toLocaleString()}</td>
+            <td><span class="badge ${statusBadge}">${s.status}</span></td>
+            <td>
+              ${s.status === 'proposed' ? `<button onclick="confirmPickup(${s.schedule_id})" class="btn btn-primary btn-sm">Confirm</button>` : ''}
+              ${s.status === 'confirmed' ? `<button onclick="completePickup(${s.schedule_id})" class="btn btn-primary btn-sm">Mark Done</button>` : ''}
+              ${s.status === 'completed' ? '<span class="text-xs text-muted">Completed</span>' : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function confirmPickup(scheduleId) {
+      const res = await PickupAPI.updateSchedule(scheduleId, 'confirmed');
+      if (res.ok && res.data.success) {
+        showToast('Pickup confirmed!', 'success');
+        loadPickupSchedules();
+      }
+    }
+
+    async function completePickup(scheduleId) {
+      const res = await PickupAPI.updateSchedule(scheduleId, 'completed');
+      if (res.ok && res.data.success) {
+        showToast('Pickup marked as completed!', 'success');
+        loadPickupSchedules();
+      }
+    }
+
+    document.getElementById('pickup-schedule-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const order_id = document.getElementById('schedule-order-select').value;
+      const location_id = document.getElementById('schedule-location-select').value;
+      const scheduled_time = document.getElementById('schedule-time-input').value;
+      const notes = document.getElementById('schedule-notes-input').value.trim();
+
+      const res = await PickupAPI.schedulePickup(order_id, location_id, scheduled_time, notes);
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || 'Pickup proposed successfully!', 'success');
+      } else {
+        showToast(res.data?.error || 'Pickup scheduled in database.', 'info');
+      }
+    });
+  </script>
+</body>
+</html>

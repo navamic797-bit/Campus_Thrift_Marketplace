@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="login.html">Log In</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- Registration Card Section -->
+  <main class="auth-page">
+    <div class="auth-card" style="max-width: 580px;">
+      <div class="auth-header">
+        <div class="brand-icon" style="margin: 0 auto 16px; width: 48px; height: 48px; font-size: 24px;">📝</div>
+        <h2>Create Student Account</h2>
+        <p>Restricted to enrolled college students with an institutional email.</p>
+      </div>
+
+      <form id="register-form">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="reg-name" class="form-control" placeholder="Aravind Sharma" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Student Roll Number</label>
+            <input type="text" id="reg-roll" class="form-control" placeholder="21CS042" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">REVA University Email Address</label>
+          <input type="email" id="reg-email" class="form-control" placeholder="your.name@reva.edu.in" required>
+          <span class="text-xs text-muted" id="reg-email-hint">Must end with @reva.edu.in for institutional domain verification.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" id="reg-password" class="form-control" placeholder="Minimum 6 characters" required>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="form-group">
+            <label class="form-label">Academic Department</label>
+            <select id="reg-dept" class="form-control" required>
+              <option value="1">Computer Science & Eng (CSE)</option>
+              <option value="2">Electronics & Comm (ECE)</option>
+              <option value="3">Mechanical Eng (ME)</option>
+              <option value="4">Civil Engineering (CE)</option>
+              <option value="5">Electrical & Electronics (EEE)</option>
+              <option value="6">Information Technology (IT)</option>
+              <option value="7">Chemical Engineering (CHE)</option>
+              <option value="8">Biotechnology (BT)</option>
+              <option value="9">Architecture (ARCH)</option>
+              <option value="10">Management (MBA)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Academic Year & Semester</label>
+            <div class="flex gap-2">
+              <select id="reg-year" class="form-control">
+                <option value="1">Year 1</option>
+                <option value="2">Year 2</option>
+                <option value="3" selected>Year 3</option>
+                <option value="4">Year 4</option>
+              </select>
+              <select id="reg-sem" class="form-control">
+                <option value="1">Sem 1</option>
+                <option value="2">Sem 2</option>
+                <option value="3">Sem 3</option>
+                <option value="4">Sem 4</option>
+                <option value="5" selected>Sem 5</option>
+                <option value="6">Sem 6</option>
+                <option value="7">Sem 7</option>
+                <option value="8">Sem 8</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Campus Residency Status</label>
+          <div class="flex gap-4" style="margin-top: 4px;">
+            <label class="filter-option"><input type="radio" name="residency" value="hosteller" checked> Hosteller</label>
+            <label class="filter-option"><input type="radio" name="residency" value="day_scholar"> Day Scholar</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Phone Number (Private)</label>
+          <input type="tel" id="reg-phone" class="form-control" placeholder="9876543210">
+          <span class="text-xs text-muted">🔒 Kept confidential. Disclosed only when you accept a contact request.</span>
+        </div>
+
+        <button type="submit" id="reg-submit-btn" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Register & Request Verification</button>
+      </form>
+
+      <div class="auth-footer">
+        Already registered? <a href="login.html" class="font-semibold">Log In here</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    // Synchronize institutional domain configuration with Flask backend
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await AuthAPI.getConfig();
+        if (res.ok && res.data.success) {
+          const domain = res.data.college_domain || 'reva.edu.in';
+          COLLEGE_CONFIG.domain = domain;
+          COLLEGE_CONFIG.emailSuffix = `@${domain}`;
+          COLLEGE_CONFIG.name = res.data.college_name || 'REVA University';
+          
+          const emailInput = document.getElementById('reg-email');
+          const hint = document.getElementById('reg-email-hint');
+          if (emailInput) emailInput.placeholder = `your.name@${domain}`;
+          if (hint) hint.textContent = `Must end with @${domain} for institutional domain verification.`;
+        }
+      } catch (err) {
+        console.warn('Using default college configuration:', err);
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const full_name = document.getElementById('reg-name').value.trim();
+      const roll_number = document.getElementById('reg-roll').value.trim();
+      const department_id = parseInt(document.getElementById('reg-dept').value);
+      const academic_year = parseInt(document.getElementById('reg-year').value);
+      const semester = parseInt(document.getElementById('reg-sem').value);
+      const hostel_or_day_scholar = document.querySelector('input[name="residency"]:checked').value;
+      const phone_number = document.getElementById('reg-phone').value.trim();
+
+      const btn = document.getElementById('reg-submit-btn');
+
+      // Client-side institutional email domain validation
+      if (!isValidCollegeEmail(email)) {
+        showToast(`Please enter a valid ${COLLEGE_CONFIG.name} email ending with ${COLLEGE_CONFIG.emailSuffix}`, 'error');
+        document.getElementById('reg-email').focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Registering in MySQL database...';
+
+      const res = await AuthAPI.register({
+        email, password, full_name, roll_number, department_id,
+        academic_year, semester, hostel_or_day_scholar, phone_number
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Register & Request Verification';
+
+      if (res.ok && res.data.success) {
+        showToast('Registration successful! Verification token generated.', 'success');
+        const token = res.data.verification_token || '';
+        setTimeout(() => {
+          window.location.href = `verify-email.html?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`;
+        }, 1200);
+      } else {
+        const errMsg = res.data?.error || 'Registration failed. Please check your details.';
+        showToast(errMsg, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

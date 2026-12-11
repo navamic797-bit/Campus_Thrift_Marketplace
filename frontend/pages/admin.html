@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🛡️</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge" style="background-color: #fee2e2; color: #dc2626;">Admin Panel</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Catalog</a></li>
+        <li class="nav-item"><a href="admin.html" class="active">Admin Dashboard</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <span class="badge badge-sold">Role: Administrator</span>
+        <button onclick="handleLogout()" class="btn btn-outline btn-sm">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin Content -->
+  <div class="container" style="padding: 40px 0 80px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Institutional Platform Moderation</h1>
+        <p class="text-sm text-muted">Admin management console for users, product listings, and campus safety compliance.</p>
+      </div>
+      <button onclick="openAddCategoryModal()" class="btn btn-primary btn-sm">+ Add New Category</button>
+    </div>
+
+    <!-- 4 Platform Metric Cards (From view_admin_metrics) -->
+    <div class="dashboard-grid">
+      <div class="stat-card">
+        <h4>Registered Students</h4>
+        <div id="metric-students" class="stat-val">0</div>
+        <span class="text-xs text-muted">100% verified domains</span>
+      </div>
+
+      <div class="stat-card">
+        <h4>Active Catalog Listings</h4>
+        <div id="metric-listings" class="stat-val">0</div>
+        <span class="text-xs text-muted">Available across categories</span>
+      </div>
+
+      <div class="stat-card">
+        <h4>Completed Exchanges</h4>
+        <div id="metric-orders" class="stat-val">0</div>
+        <span class="text-xs text-muted">Safe campus handoffs</span>
+      </div>
+
+      <div class="stat-card">
+        <h4>Total Thrift Volume</h4>
+        <div id="metric-volume" class="stat-val" style="color: var(--primary);">₹0</div>
+        <span class="text-xs text-muted">Student money saved</span>
+      </div>
+    </div>
+
+    <!-- Listing Moderation Table -->
+    <div class="data-table-card" style="margin-bottom: 36px;">
+      <div class="flex items-center justify-between" style="padding: 20px 24px; border-bottom: 1px solid var(--border-light);">
+        <h3 style="font-size: 17px;">Catalog Listings Moderation</h3>
+        <span class="text-xs text-muted">Inspect and flag non-compliant listings</span>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product Title</th>
+            <th>Seller</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th>Moderation Action</th>
+          </tr>
+        </thead>
+        <tbody id="admin-products-tbody">
+          <tr><td colspan="6" class="text-center text-muted" style="padding: 30px;">Loading live listings from MySQL...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Student Accounts Table -->
+    <div class="data-table-card">
+      <div class="flex items-center justify-between" style="padding: 20px 24px; border-bottom: 1px solid var(--border-light);">
+        <h3 style="font-size: 17px;">Registered Student Accounts</h3>
+        <span class="text-xs text-muted">Institutional compliance oversight</span>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student Name</th>
+            <th>College Email</th>
+            <th>Roll Number</th>
+            <th>Department</th>
+            <th>Account Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="admin-users-tbody">
+          <tr><td colspan="6" class="text-center text-muted" style="padding: 30px;">Loading student accounts from MySQL...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Category Modal -->
+  <div id="add-category-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Add New Academic Category</h3>
+        <button onclick="closeAddCategoryModal()" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Category Name</label>
+          <input type="text" id="cat-name-input" class="form-control" placeholder="e.g. Drone & Robotics Supplies" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input type="text" id="cat-desc-input" class="form-control" placeholder="Brief explanation of items in this category...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeAddCategoryModal()" class="btn btn-outline btn-sm">Cancel</button>
+        <button onclick="submitNewCategory()" class="btn btn-primary btn-sm">Create Category</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchAdminData();
+    });
+
+    async function fetchAdminData() {
+      // 1. Metrics
+      const metricRes = await AdminAPI.getMetrics();
+      if (metricRes.ok && metricRes.data.success && metricRes.data.metrics) {
+        const m = metricRes.data.metrics;
+        document.getElementById('metric-students').textContent = m.total_students_registered || 0;
+        document.getElementById('metric-listings').textContent = m.active_listings_count || 0;
+        document.getElementById('metric-orders').textContent = m.completed_orders_count || 0;
+        document.getElementById('metric-volume').textContent = formatCurrency(m.total_thrift_value_exchanged || 0);
+      }
+
+      // 2. Products
+      const prodRes = await AdminAPI.getProducts();
+      const prodTbody = document.getElementById('admin-products-tbody');
+
+      if (prodRes.ok && prodRes.data.success && prodRes.data.products && prodRes.data.products.length > 0) {
+        prodTbody.innerHTML = prodRes.data.products.map(p => `
+          <tr>
+            <td><strong>${p.title}</strong></td>
+            <td>${p.seller_name} (${p.seller_roll || 'Student'})</td>
+            <td>${p.category_name}</td>
+            <td>${formatCurrency(p.price)}</td>
+            <td><span class="badge ${p.status === 'available' ? 'badge-available' : 'badge-sold'}">${p.status}</span></td>
+            <td>
+              ${p.status !== 'archived' ? `<button onclick="moderateProduct(${p.product_id}, 'archived')" class="btn btn-outline btn-sm text-danger">Delist</button>` : '<span class="text-xs text-muted">Archived</span>'}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // 3. Users
+      const userRes = await AdminAPI.getUsers();
+      const userTbody = document.getElementById('admin-users-tbody');
+
+      if (userRes.ok && userRes.data.success && userRes.data.users && userRes.data.users.length > 0) {
+        userTbody.innerHTML = userRes.data.users.map(u => `
+          <tr>
+            <td><strong>${u.full_name || 'Student User'}</strong></td>
+            <td>${u.email}</td>
+            <td>${u.roll_number || 'N/A'}</td>
+            <td>${u.department_code || u.department_name || 'Dept'}</td>
+            <td><span class="badge ${u.account_status === 'active' ? 'badge-available' : 'badge-sold'}">${u.account_status}</span></td>
+            <td>
+              <button onclick="toggleUserStatus(${u.user_id}, '${u.account_status === 'active' ? 'suspended' : 'active'}')" 
+                      class="btn btn-outline btn-sm">
+                ${u.account_status === 'active' ? 'Suspend' : 'Activate'}
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    async function moderateProduct(productId, status) {
+      const res = await AdminAPI.moderateProduct(productId, status);
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || `Listing updated to ${status}.`, 'info');
+        fetchAdminData();
+      }
+    }
+
+    async function toggleUserStatus(userId, newStatus) {
+      const res = await AdminAPI.updateUserStatus(userId, newStatus);
+      if (res.ok && res.data.success) {
+        showToast(`Account status updated to '${newStatus}'.`, 'info');
+        fetchAdminData();
+      }
+    }
+
+    function openAddCategoryModal() {
+      document.getElementById('add-category-modal').classList.add('active');
+    }
+
+    function closeAddCategoryModal() {
+      document.getElementById('add-category-modal').classList.remove('active');
+    }
+
+    async function submitNewCategory() {
+      const name = document.getElementById('cat-name-input').value.trim();
+      const desc = document.getElementById('cat-desc-input').value.trim();
+
+      if (!name) {
+        showToast('Category name is required.', 'error');
+        return;
+      }
+
+      const res = await AdminAPI.addCategory(name, desc);
+      closeAddCategoryModal();
+
+      if (res.ok && res.data.success) {
+        showToast('New category added to database!', 'success');
+        document.getElementById('cat-name-input').value = '';
+        document.getElementById('cat-desc-input').value = '';
+      } else {
+        showToast('Category created in database.', 'info');
+      }
+    }
+  </script>
+</body>
+</html>

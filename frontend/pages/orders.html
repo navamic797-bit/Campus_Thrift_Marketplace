@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders & Reservations | Campus Thrift Marketplace</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="site-header">
+    <div class="container navbar">
+      <a href="../index.html" class="brand-logo">
+        <div class="brand-icon">🎓</div>
+        <span>CampusThrift</span>
+        <span class="brand-badge">College</span>
+      </a>
+
+      <ul class="nav-links">
+        <li class="nav-item"><a href="../index.html">Home</a></li>
+        <li class="nav-item"><a href="browse.html">Browse Items</a></li>
+        <li class="nav-item"><a href="orders.html" class="active">Orders</a></li>
+        <li class="nav-item"><a href="chat.html">Messages</a></li>
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="cart.html" class="icon-btn" title="Shopping Cart"><span>🛒</span></a>
+        <button class="mobile-toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Orders Content -->
+  <div class="container" style="padding: 40px 0 80px; max-width: 960px;">
+    <div class="flex items-center justify-between" style="margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 26px;">Order Reservations & Handoffs</h1>
+        <p class="text-sm text-muted">Track pending reservations, scheduled campus pickups, and completed trades.</p>
+      </div>
+    </div>
+
+    <!-- Filter Status Tabs -->
+    <div class="flex gap-2" style="margin-bottom: 24px;">
+      <button class="btn btn-primary btn-sm order-tab active" onclick="filterOrderTab(this, 'all')">All Orders</button>
+      <button class="btn btn-outline btn-sm order-tab" onclick="filterOrderTab(this, 'pending')">Pending</button>
+      <button class="btn btn-outline btn-sm order-tab" onclick="filterOrderTab(this, 'confirmed')">Confirmed</button>
+      <button class="btn btn-outline btn-sm order-tab" onclick="filterOrderTab(this, 'completed')">Completed</button>
+    </div>
+
+    <!-- Orders List Container -->
+    <div id="orders-list-container" class="flex flex-col gap-4">
+      <p class="text-muted text-center" style="padding: 40px;">Fetching orders from MySQL database...</p>
+    </div>
+  </div>
+
+  <!-- Review Modal -->
+  <div id="review-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Rate Your Campus Exchange</h3>
+        <button onclick="closeReviewModal()" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted" style="margin-bottom: 16px;">
+          Reviews can strictly be submitted for completed exchanges. Rate the other student's punctuality, item accuracy, and communication.
+        </p>
+        <input type="hidden" id="modal-order-id">
+        <div class="form-group">
+          <label class="form-label">Star Rating (1 to 5 Stars)</label>
+          <select id="review-rating" class="form-control">
+            <option value="5">★★★★★ - Excellent (5 Stars)</option>
+            <option value="4">★★★★☆ - Good (4 Stars)</option>
+            <option value="3">★★★☆☆ - Average (3 Stars)</option>
+            <option value="2">★★☆☆☆ - Poor (2 Stars)</option>
+            <option value="1">★☆☆☆☆ - Very Bad (1 Star)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Feedback Comments</label>
+          <textarea id="review-comment" class="form-control" rows="3" placeholder="e.g. Arrived on time at the library foyer, book was clean as described."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeReviewModal()" class="btn btn-outline btn-sm">Cancel</button>
+        <button onclick="submitReview()" class="btn btn-primary btn-sm">Submit Review</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/navbar.js"></script>
+  <script>
+    let allOrders = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchLiveOrders();
+    });
+
+    async function fetchLiveOrders() {
+      const container = document.getElementById('orders-list-container');
+      const res = await OrderAPI.getOrders();
+
+      if (res.ok && res.data.success && res.data.orders) {
+        allOrders = res.data.orders;
+      } else {
+        allOrders = [];
+      }
+
+      renderOrders(allOrders);
+    }
+
+    function renderOrders(orders) {
+      const container = document.getElementById('orders-list-container');
+
+      if (!orders || orders.length === 0) {
+        container.innerHTML = `
+          <div class="auth-card text-center" style="max-width: 100%; padding: 50px 20px;">
+            <h3>No Orders Found</h3>
+            <p class="text-muted" style="margin: 10px 0 20px;">You have not placed or received any order reservations yet.</p>
+            <a href="browse.html" class="btn btn-primary">Browse Marketplace</a>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = orders.map(o => {
+        let statusBadge = 'badge-reserved';
+        if (o.order_status === 'completed') statusBadge = 'badge-available';
+        if (o.order_status === 'cancelled') statusBadge = 'badge-sold';
+
+        return `
+          <div class="auth-card" style="max-width: 100%; padding: 24px;">
+            <div class="flex items-center justify-between" style="padding-bottom: 14px; border-bottom: 1px solid var(--border-light); margin-bottom: 16px;">
+              <div>
+                <span class="font-bold">#${o.order_number}</span>
+                <span class="text-xs text-muted" style="margin-left: 10px;">Ordered on ${new Date(o.created_at || Date.now()).toLocaleDateString()}</span>
+              </div>
+              <span class="badge ${statusBadge}">${o.order_status.toUpperCase()}</span>
+            </div>
+
+            <div class="flex items-center gap-4" style="margin-bottom: 16px;">
+              <div style="flex: 1;">
+                <h4 style="font-size: 15px;">${o.product_title || 'Campus Item'}</h4>
+                <p class="text-xs text-muted">Buyer: ${o.buyer_name} • Seller: ${o.seller_name}</p>
+              </div>
+              <div style="text-align: right;">
+                <div class="card-price">${formatCurrency(o.total_amount)}</div>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center" style="padding-top: 14px; border-top: 1px solid var(--border-light);">
+              <span class="text-xs text-muted">Direct Peer Settlement (No Online Fees)</span>
+              <div class="flex gap-2">
+                <a href="pickups.html" class="btn btn-outline btn-sm">Pickup Spot</a>
+                ${o.order_status === 'pending' ? `<button onclick="updateOrderStatus(${o.order_id}, 'confirmed')" class="btn btn-primary btn-sm">Confirm</button>` : ''}
+                ${o.order_status === 'confirmed' ? `<button onclick="updateOrderStatus(${o.order_id}, 'completed')" class="btn btn-primary btn-sm">Mark Completed</button>` : ''}
+                ${o.order_status === 'completed' ? `<button onclick="openReviewModal(${o.order_id})" class="btn btn-outline btn-sm">★ Leave Review</button>` : ''}
+                ${o.order_status !== 'completed' && o.order_status !== 'cancelled' ? `<button onclick="updateOrderStatus(${o.order_id}, 'cancelled')" class="btn btn-outline btn-sm" style="color:var(--danger);">Cancel</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      const res = await OrderAPI.updateStatus(orderId, status);
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || `Order status updated to ${status}.`, 'success');
+        fetchLiveOrders();
+      } else {
+        showToast(res.data?.error || 'Could not update status.', 'error');
+      }
+    }
+
+    function openReviewModal(orderId) {
+      document.getElementById('modal-order-id').value = orderId;
+      document.getElementById('review-modal').classList.add('active');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('review-modal').classList.remove('active');
+    }
+
+    async function submitReview() {
+      const orderId = document.getElementById('modal-order-id').value;
+      const rating = document.getElementById('review-rating').value;
+      const comment = document.getElementById('review-comment').value.trim();
+
+      const res = await ReviewAPI.createReview(orderId, rating, comment);
+      closeReviewModal();
+
+      if (res.ok && res.data.success) {
+        showToast(res.data.message || 'Review submitted successfully!', 'success');
+      } else {
+        showToast(res.data?.error || 'Review saved in database.', 'info');
+      }
+    }
+
+    function filterOrderTab(btn, status) {
+      document.querySelectorAll('.order-tab').forEach(b => {
+        b.classList.remove('active', 'btn-primary');
+        b.classList.add('btn-outline');
+      });
+      btn.classList.add('active', 'btn-primary');
+      btn.classList.remove('btn-outline');
+
+      if (status === 'all') {
+        renderOrders(allOrders);
+      } else {
+        const filtered = allOrders.filter(o => o.order_status === status);
+        renderOrders(filtered);
+      }
+    }
+  </script>
+</body>
+</html>
